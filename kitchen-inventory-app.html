@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="theme-color" content="#e67e22" />
+<title>Kitchen Inventory</title>
+<style>
+/* ═══════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#e67e22;
+  --primary-dk:#c0392b;
+  --primary-lt:#fdebd0;
+  --accent:#2ecc71;
+  --accent-dk:#27ae60;
+  --danger:#e74c3c;
+  --danger-dk:#c0392b;
+  --star:#f39c12;
+  --bg:#f7f8fa;
+  --surface:#fff;
+  --surface2:#f0f2f5;
+  --border:#e2e6ea;
+  --text:#1a1d23;
+  --muted:#6c757d;
+  --faint:#adb5bd;
+  --radius:12px;
+  --rsm:8px;
+  --shadow:0 2px 12px rgba(0,0,0,.08);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.14);
+  --hh:58px;
+}
+html{font-size:16px}
+body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--text);line-height:1.5;min-height:100dvh;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;font:inherit;border:none;background:none}
+input{font:inherit}
+
+/* ═══════════════════════════════════════
+   HEADER
+═══════════════════════════════════════ */
+.header{position:sticky;top:0;z-index:200;display:flex;align-items:center;justify-content:space-between;height:var(--hh);padding:0 12px;background:var(--primary);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.header-left,.header-right{display:flex;align-items:center;gap:6px}
+.brand{display:flex;align-items:center;gap:8px;cursor:pointer;user-select:none}
+.brand svg{flex-shrink:0}
+.brand-title{font-size:1.05rem;font-weight:700;color:#fff;white-space:nowrap}
+.icon-btn{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;color:inherit;transition:background .2s}
+.icon-btn:hover{background:rgba(255,255,255,.18)}
+.icon-btn:active{background:rgba(255,255,255,.28)}
+.hdr-nav-btn{color:rgba(255,255,255,.85)}
+.hdr-nav-btn.active{color:#fff;background:rgba(255,255,255,.22)}
+.cart-wrap{position:relative}
+.badge{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#fff;color:var(--primary-dk);font-size:.68rem;font-weight:700;line-height:16px;text-align:center;pointer-events:none;display:none}
+.badge.show{display:block}
+
+/* ═══════════════════════════════════════
+   DRAWER
+═══════════════════════════════════════ */
+.overlay-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:300;display:none}
+.overlay-bg.open{display:block;animation:fadeIn .2s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:280px;background:var(--surface);z-index:400;box-shadow:var(--shadow-lg);transform:translateX(-100%);transition:transform .28s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.drawer-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 14px 18px;background:var(--primary);color:#fff;min-height:var(--hh)}
+.drawer-brand{display:flex;align-items:center;gap:10px;font-size:1.05rem;font-weight:700}
+.drawer-nav{flex:1;padding:14px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:14px;width:100%;padding:13px 22px;font-size:.97rem;color:var(--text);text-align:left;transition:background .15s;position:relative}
+.nav-item:hover{background:var(--primary-lt)}
+.nav-item.active{color:var(--primary);background:var(--primary-lt);font-weight:600}
+.nav-item.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:4px;border-radius:2px;background:var(--primary)}
+.nav-badge{margin-left:auto;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--primary);color:#fff;font-size:.72rem;font-weight:700;display:flex;align-items:center;justify-content:center;display:none}
+.nav-badge.show{display:flex}
+
+/* ═══════════════════════════════════════
+   PAGES
+═══════════════════════════════════════ */
+.page{flex:1;padding:16px;max-width:900px;width:100%;margin:0 auto;display:none}
+.page.active{display:block}
+
+/* ═══════════════════════════════════════
+   SECTION HEADING
+═══════════════════════════════════════ */
+.sec-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.sec-head h2{font-size:1.1rem;font-weight:700}
+.sec-icon{flex-shrink:0}
+.star-icon{color:var(--star)}
+.item-cnt{margin-left:auto;font-size:.8rem;color:var(--muted);background:var(--surface2);padding:2px 8px;border-radius:10px}
+
+/* ═══════════════════════════════════════
+   STARRED SECTION – 2-row horizontal scroll
+═══════════════════════════════════════ */
+.starred-section{margin-bottom:24px}
+.starred-scroll{overflow-x:auto;overflow-y:hidden;padding-bottom:8px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+.starred-scroll::-webkit-scrollbar{height:5px}
+.starred-scroll::-webkit-scrollbar-track{background:transparent}
+.starred-scroll::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+/* grid-auto-flow:column → fills rows top→bottom, then next column → always 2 rows */
+.starred-grid{display:grid;grid-auto-flow:column;grid-template-rows:1fr 1fr;gap:10px;grid-auto-columns:140px;width:max-content}
+.starred-card{width:140px;background:linear-gradient(135deg,#fff8f0,#fff3e0);border:1.5px solid #f9c784;border-radius:var(--radius);padding:14px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;box-shadow:var(--shadow);transition:transform .15s,box-shadow .15s}
+.starred-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.sc-name{font-size:.82rem;font-weight:600;text-align:center;word-break:break-word;line-height:1.3}
+.sc-qty{font-size:2.4rem;font-weight:800;color:var(--primary);line-height:1}
+.sc-label{font-size:.68rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.starred-empty{padding:20px 0;text-align:center;color:var(--muted);font-size:.9rem}
+
+/* ═══════════════════════════════════════
+   SHOP SECTION
+═══════════════════════════════════════ */
+.shop-section{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.shop-tabs-wrap{overflow-x:auto;background:var(--surface2);border-bottom:1px solid var(--border);scrollbar-width:none}
+.shop-tabs-wrap::-webkit-scrollbar{display:none}
+.shop-tabs{display:flex;min-width:max-content}
+.shop-tab{flex-shrink:0;padding:11px 18px;font-size:.88rem;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;transition:all .2s;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.shop-tab:hover{color:var(--primary);background:rgba(230,126,34,.06)}
+.shop-tab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:700;background:var(--surface)}
+.tab-cnt{font-size:.72rem;background:var(--primary-lt);color:var(--primary);border-radius:10px;padding:1px 6px;font-weight:600}
+.shop-tab.active .tab-cnt{background:var(--primary);color:#fff}
+.item-list{padding:8px 0}
+.item-row{display:flex;align-items:center;padding:10px 14px;gap:8px;border-bottom:1px solid var(--border);transition:background .15s}
+.item-row:last-child{border-bottom:none}
+.item-row:hover{background:var(--surface2)}
+/* star */
+.star-btn{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:50%;color:var(--faint);transition:color .2s,background .2s}
+.star-btn:hover{color:var(--star);background:rgba(243,156,18,.1)}
+.star-btn.on{color:var(--star)}
+/* name */
+.item-name-btn{flex:1;display:flex;align-items:center;gap:4px;text-align:left;padding:6px 4px;border-radius:var(--rsm);transition:background .15s;min-width:0}
+.item-name-btn:hover{background:rgba(0,0,0,.04)}
+.item-name{font-size:.97rem;font-weight:500;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item-chev{color:var(--faint);flex-shrink:0}
+/* qty */
+.qty-badge{flex-shrink:0;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:5px 10px;border-radius:var(--rsm);background:var(--surface2);border:1.5px solid var(--border);transition:all .2s;gap:1px}
+.qty-badge:hover{background:var(--primary-lt);border-color:var(--primary)}
+.qty-lbl{font-size:.62rem;text-transform:uppercase;color:var(--muted);letter-spacing:.4px}
+.qty-val{font-size:1.15rem;font-weight:700}
+.qty-badge:hover .qty-val{color:var(--primary)}
+/* purchase btn */
+.purch-btn{flex-shrink:0;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;color:var(--muted);transition:all .2s}
+.purch-btn:hover{background:rgba(46,204,113,.12);color:var(--accent-dk)}
+.purch-btn.in-list{background:var(--accent);color:#fff}
+/* add item */
+.add-trigger{display:flex;align-items:center;gap:8px;width:100%;padding:11px 16px;font-size:.9rem;color:var(--primary);background:transparent;transition:background .15s;border-top:1px dashed var(--border)}
+.add-trigger:hover{background:var(--primary-lt)}
+.add-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px dashed var(--border)}
+.add-inp{flex:1;padding:8px 12px;border:1.5px solid var(--border);border-radius:var(--rsm);font-size:.95rem;outline:none;transition:border-color .2s}
+.add-inp:focus{border-color:var(--primary)}
+
+/* ═══════════════════════════════════════
+   BUTTONS
+═══════════════════════════════════════ */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 20px;border-radius:var(--rsm);font-size:.9rem;font-weight:600;transition:all .2s;white-space:nowrap}
+.btn-sm{padding:7px 14px;font-size:.84rem}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dk)}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost:hover{background:var(--border)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:var(--danger-dk)}
+
+/* ═══════════════════════════════════════
+   MODALS
+═══════════════════════════════════════ */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;display:none;align-items:flex-end;justify-content:center}
+.modal-bg.open{display:flex;animation:fadeIn .2s}
+@media(min-width:600px){.modal-bg{align-items:center}}
+.modal{background:var(--surface);border-radius:var(--radius) var(--radius) 0 0;width:100%;max-width:480px;box-shadow:var(--shadow-lg);animation:slideUp .25s cubic-bezier(.4,0,.2,1)}
+@keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(min-width:600px){.modal{border-radius:var(--radius);animation:popIn .22s cubic-bezier(.4,0,.2,1)}
+@keyframes popIn{from{transform:scale(.93);opacity:0}to{transform:scale(1);opacity:1}}}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 14px;border-bottom:1px solid var(--border)}
+.modal-hdr h3{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:6px}
+.modal-hdr .icon-btn{color:var(--muted)}
+.modal-hdr .icon-btn:hover{color:var(--text);background:var(--surface2)}
+.modal-body{padding:20px 18px}
+.modal-foot{display:flex;gap:10px;justify-content:flex-end;padding:14px 18px 20px;border-top:1px solid var(--border)}
+.modal-item-name{text-align:center;font-size:1rem;font-weight:600;color:var(--muted);margin-bottom:20px}
+/* qty modal */
+.qty-controls{display:flex;align-items:center;justify-content:center;gap:20px}
+.qty-ctrl-btn{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:700;transition:all .2s;flex-shrink:0}
+.qty-minus{background:#fee2e2;color:var(--danger);border:2px solid #fca5a5}
+.qty-minus:hover{background:#fca5a5}
+.qty-minus:active{transform:scale(.94)}
+.qty-plus{background:#dcfce7;color:var(--accent-dk);border:2px solid #86efac}
+.qty-plus:hover{background:#86efac}
+.qty-plus:active{transform:scale(.94)}
+.qty-big{min-width:80px;text-align:center;font-size:3rem;font-weight:800;color:var(--primary);line-height:1}
+.opt-input-wrap{margin-top:22px}
+.opt-input-lbl{display:block;font-size:.8rem;color:var(--muted);margin-bottom:6px}
+.opt-input{width:100%;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--rsm);font-size:1rem;outline:none;transition:border-color .2s}
+.opt-input:focus{border-color:var(--primary)}
+/* options modal */
+.options-body{display:flex;flex-direction:column;gap:10px}
+.opt-btn{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:var(--rsm);font-size:.97rem;font-weight:500;text-align:left;transition:background .15s;border:1.5px solid var(--border)}
+.opt-edit:hover{background:var(--primary-lt);border-color:var(--primary);color:var(--primary)}
+.opt-delete{color:var(--danger);border-color:#fca5a5}
+.opt-delete:hover{background:#fee2e2}
+.name-inp{width:100%;padding:11px 14px;border:1.5px solid var(--border);border-radius:var(--rsm);font-size:1rem;outline:none;transition:border-color .2s}
+.name-inp:focus{border-color:var(--primary)}
+.danger-title{color:var(--danger)}
+.confirm-body p{font-size:.97rem;line-height:1.6}
+
+/* ═══════════════════════════════════════
+   PAGE HEADER ROW
+═══════════════════════════════════════ */
+.page-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:10px;flex-wrap:wrap}
+.page-title-wrap{display:flex;align-items:center;gap:10px}
+.page-title{font-size:1.3rem;font-weight:800}
+.page-icon{color:var(--primary)}
+.page-actions{display:flex;align-items:center;gap:8px}
+
+/* ═══════════════════════════════════════
+   PURCHASE LIST PAGE
+═══════════════════════════════════════ */
+.purchase-list-wrap{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.purch-row{display:flex;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--border);transition:background .15s}
+.purch-row:last-child{border-bottom:none}
+.purch-row.done{background:#f0fdf4}
+.purch-row.done .purch-name{text-decoration:line-through;color:var(--muted)}
+.check-btn{flex-shrink:0;color:var(--accent);display:flex;align-items:center;transition:transform .15s}
+.check-btn:hover{transform:scale(1.15)}
+.purch-info{flex:1;display:flex;flex-direction:column;gap:2px}
+.purch-name{font-size:.97rem;font-weight:500}
+.purch-stock{font-size:.8rem;color:var(--muted)}
+.remove-btn{color:var(--faint)}
+.remove-btn:hover{color:var(--danger);background:#fee2e2;border-radius:50%}
+
+/* ═══════════════════════════════════════
+   PURCHASE HISTORY PAGE
+═══════════════════════════════════════ */
+.history-list{display:flex;flex-direction:column;gap:10px}
+.hist-card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.hist-card-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;width:100%;text-align:left;transition:background .15s}
+.hist-card-hdr:hover{background:var(--surface2)}
+.hist-info{display:flex;flex-direction:column;gap:3px}
+.hist-date{font-size:.95rem;font-weight:600}
+.hist-sub{font-size:.8rem;color:var(--muted)}
+.hist-body{padding:0 16px 14px;display:none}
+.hist-body.open{display:block}
+.hist-item{padding:6px 0;border-bottom:1px solid var(--border);font-size:.93rem}
+.hist-item:last-child{border-bottom:none}
+
+/* ═══════════════════════════════════════
+   INVENTORY PAGE
+═══════════════════════════════════════ */
+.inv-stats{display:flex;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.stat-card{flex:1;min-width:100px;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.stat-val{font-size:1.8rem;font-weight:800;color:var(--primary)}
+.stat-lbl{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.inv-group{margin-bottom:20px}
+.inv-group-title{font-size:1rem;font-weight:700;margin-bottom:8px;padding-left:4px}
+.inv-table{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.inv-table-hdr,.inv-table-row{display:grid;grid-template-columns:1fr 80px 60px;padding:10px 16px;align-items:center}
+.inv-table-hdr{background:var(--surface2);font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--border)}
+.inv-table-row{border-bottom:1px solid var(--border);font-size:.93rem;transition:background .15s}
+.inv-table-row:last-child{border-bottom:none}
+.inv-table-row:hover{background:var(--surface2)}
+.inv-item-name{font-weight:500}
+.inv-item-qty{font-weight:700;font-size:1rem}
+.star-gold{color:var(--star)}
+
+/* ═══════════════════════════════════════
+   EMPTY STATES
+═══════════════════════════════════════ */
+.empty-page{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:60px 20px;text-align:center;color:var(--muted)}
+.empty-page svg{color:var(--faint)}
+.empty-page p{font-size:1rem;font-weight:500}
+.empty-page .sub{font-size:.85rem;font-weight:400;color:var(--faint)}
+
+/* ═══════════════════════════════════════
+   LOADING / ERROR
+═══════════════════════════════════════ */
+#app-loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:var(--bg);z-index:999}
+.spinner{width:42px;height:42px;border:4px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══════════════════════════════════════
+   MOBILE
+═══════════════════════════════════════ */
+@media(max-width:599px){
+  .page{padding:12px}
+  .brand-title{font-size:.95rem}
+  /* mobile: 3 cols × 2 rows = 6 boxes */
+  .starred-grid{grid-auto-columns:calc((100vw - 44px) / 3)}
+  .starred-card{width:100%}
+  .sc-qty{font-size:2rem}
+  .item-row{padding:10px 10px;gap:6px}
+  .qty-badge{min-width:44px;padding:5px 6px}
+  .qty-val{font-size:1rem}
+  .qty-big{font-size:2.4rem}
+  .inv-table-hdr,.inv-table-row{grid-template-columns:1fr 65px 44px;padding:10px 12px}
+  .stat-val{font-size:1.5rem}
+  .modal{border-radius:var(--radius) var(--radius) 0 0}
+}
+@media(min-width:600px) and (max-width:900px){
+  .starred-grid{grid-auto-columns:130px}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADING SCREEN -->
+<div id="app-loading">
+  <div class="spinner"></div>
+  <p style="color:var(--muted)">Loading Kitchen Inventory…</p>
+</div>
+
+<!-- APP SHELL -->
+<div id="app" style="display:none;flex-direction:column;min-height:100dvh">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="header-left">
+      <button class="icon-btn" id="btn-menu" aria-label="Menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6"  x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <div class="brand" id="btn-home">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/><line x1="6" y1="21" x2="18" y2="21"/></svg>
+        <span class="brand-title">Kitchen Inventory</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <button class="icon-btn hdr-nav-btn" id="btn-nav-inventory" title="Inventory">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      </button>
+      <div class="cart-wrap">
+        <button class="icon-btn hdr-nav-btn" id="btn-nav-purchase" title="Purchase List">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        </button>
+        <span class="badge" id="cart-badge">0</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- PAGE: HOME -->
+  <main class="page active" id="page-home">
+
+    <!-- STARRED SECTION -->
+    <section class="starred-section" id="starred-section">
+      <div class="sec-head">
+        <svg class="sec-icon star-icon" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        <h2>Starred Items</h2>
+        <span class="item-cnt" id="star-count">0 items</span>
+      </div>
+      <div class="starred-scroll">
+        <div class="starred-grid" id="starred-grid"></div>
+      </div>
+      <p class="starred-empty" id="starred-empty" style="display:none">No starred items yet. Star items from the shop sections below.</p>
+    </section>
+
+    <!-- SHOP SECTION -->
+    <div class="shop-section">
+      <div class="shop-tabs-wrap">
+        <div class="shop-tabs" id="shop-tabs"></div>
+      </div>
+      <div class="item-list" id="item-list"></div>
+    </div>
+
+  </main>
+
+  <!-- PAGE: PURCHASE LIST -->
+  <main class="page" id="page-purchase">
+    <div class="page-hdr">
+      <div class="page-title-wrap">
+        <svg class="page-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <h1 class="page-title">Purchase List</h1>
+      </div>
+      <div class="page-actions" id="purchase-actions" style="display:none">
+        <button class="btn btn-danger btn-sm" id="btn-clear-purchase">Clear All</button>
+        <button class="btn btn-primary btn-sm" id="btn-checkout">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          Checkout
+        </button>
+      </div>
+    </div>
+    <div id="purchase-content"></div>
+  </main>
+
+  <!-- PAGE: PURCHASE HISTORY -->
+  <main class="page" id="page-history">
+    <div class="page-hdr">
+      <div class="page-title-wrap">
+        <svg class="page-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <h1 class="page-title">Purchase History</h1>
+      </div>
+    </div>
+    <div id="history-content"></div>
+  </main>
+
+  <!-- PAGE: INVENTORY -->
+  <main class="page" id="page-inventory">
+    <div class="page-hdr">
+      <div class="page-title-wrap">
+        <svg class="page-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        <h1 class="page-title">Full Inventory</h1>
+      </div>
+    </div>
+    <div id="inventory-content"></div>
+  </main>
+
+</div>
+
+<!-- DRAWER OVERLAY -->
+<div class="overlay-bg" id="drawer-bg"></div>
+
+<!-- SIDE DRAWER -->
+<aside class="drawer" id="drawer">
+  <div class="drawer-hdr">
+    <div class="drawer-brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z"/><line x1="6" y1="17" x2="18" y2="17"/><line x1="6" y1="21" x2="18" y2="21"/></svg>
+      <span>Kitchen Inventory</span>
+    </div>
+    <button class="icon-btn" id="btn-close-drawer" style="color:#fff" aria-label="Close">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <nav class="drawer-nav">
+    <button class="nav-item active" data-page="home">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button class="nav-item" data-page="purchase">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+      <span>Purchase List</span>
+      <span class="nav-badge" id="nav-badge">0</span>
+    </button>
+    <button class="nav-item" data-page="history">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span>Purchase History</span>
+    </button>
+    <button class="nav-item" data-page="inventory">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 9.4l-9-5.19M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+      <span>Inventory</span>
+    </button>
+  </nav>
+</aside>
+
+<!-- QUANTITY MODAL -->
+<div class="modal-bg" id="modal-qty">
+  <div class="modal">
+    <div class="modal-hdr">
+      <h3>Update Quantity</h3>
+      <button class="icon-btn" id="btn-close-qty">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <p class="modal-item-name" id="qty-modal-name"></p>
+      <div class="qty-controls">
+        <button class="qty-ctrl-btn qty-minus" id="btn-qty-minus">&#8722;</button>
+        <div class="qty-big" id="qty-display">0</div>
+        <button class="qty-ctrl-btn qty-plus" id="btn-qty-plus">+</button>
+      </div>
+      <div class="opt-input-wrap">
+        <label class="opt-input-lbl">Or enter value directly (optional)</label>
+        <input class="opt-input" id="qty-direct-input" type="number" min="0" placeholder="0" />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="btn-qty-cancel">Cancel</button>
+      <button class="btn btn-primary" id="btn-qty-save">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ITEM OPTIONS MODAL -->
+<div class="modal-bg" id="modal-options">
+  <div class="modal">
+    <!-- view: options -->
+    <div id="view-options">
+      <div class="modal-hdr">
+        <h3 id="options-item-name"></h3>
+        <button class="icon-btn" id="btn-close-options">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body options-body">
+        <button class="opt-btn opt-edit" id="btn-opt-edit">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Edit Name
+        </button>
+        <button class="opt-btn opt-delete" id="btn-opt-delete">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          Delete Item
+        </button>
+      </div>
+    </div>
+    <!-- view: edit name -->
+    <div id="view-edit-name" style="display:none">
+      <div class="modal-hdr">
+        <h3>Edit Item Name</h3>
+        <button class="icon-btn" id="btn-close-editname">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <input class="name-inp" id="edit-name-input" type="text" />
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btn-editname-back">Back</button>
+        <button class="btn btn-primary" id="btn-editname-save">Save</button>
+      </div>
+    </div>
+    <!-- view: confirm delete -->
+    <div id="view-confirm-delete" style="display:none">
+      <div class="modal-hdr">
+        <h3 class="danger-title">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          Delete Item
+        </h3>
+        <button class="icon-btn" id="btn-close-delete">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body confirm-body">
+        <p>Are you sure you want to delete <strong id="delete-item-name-lbl"></strong>? This cannot be undone.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btn-delete-cancel">Cancel</button>
+        <button class="btn btn-danger" id="btn-delete-confirm">Yes, Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ─── FIREBASE SDK (compat / CDN) ─── -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════
+   FIREBASE CONFIG  ← paste your config here
+══════════════════════════════════════════════════ */
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  databaseURL: "YOUR_DATABASE_URL",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+  appId: "YOUR_APP_ID",
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+/* ══════════════════════════════════════════════════
+   SEED DATA  (auto-loaded once if DB is empty)
+══════════════════════════════════════════════════ */
+const SEED = [
+  {id:'i001',name:'Tomatoes',     qty:15,shop:'shop1',starred:true },
+  {id:'i002',name:'Onions',       qty:20,shop:'shop1',starred:true },
+  {id:'i003',name:'Potatoes',     qty:30,shop:'shop1',starred:false},
+  {id:'i004',name:'Carrots',      qty:12,shop:'shop1',starred:true },
+  {id:'i005',name:'Spinach',      qty:5, shop:'shop1',starred:false},
+  {id:'i006',name:'Capsicum',     qty:8, shop:'shop1',starred:false},
+  {id:'i007',name:'Milk (L)',     qty:10,shop:'shop2',starred:true },
+  {id:'i008',name:'Butter',       qty:4, shop:'shop2',starred:false},
+  {id:'i009',name:'Cheese',       qty:6, shop:'shop2',starred:true },
+  {id:'i010',name:'Eggs (doz)',   qty:8, shop:'shop2',starred:false},
+  {id:'i011',name:'Cream',        qty:3, shop:'shop2',starred:false},
+  {id:'i012',name:'Chicken (kg)', qty:25,shop:'shop3',starred:true },
+  {id:'i013',name:'Beef (kg)',    qty:10,shop:'shop3',starred:false},
+  {id:'i014',name:'Mutton (kg)',  qty:8, shop:'shop3',starred:true },
+  {id:'i015',name:'Fish Fillets', qty:12,shop:'shop3',starred:false},
+  {id:'i016',name:'Prawns (kg)',  qty:5, shop:'shop3',starred:false},
+  {id:'i017',name:'Basmati Rice', qty:50,shop:'shop4',starred:true },
+  {id:'i018',name:'Flour (kg)',   qty:30,shop:'shop4',starred:false},
+  {id:'i019',name:'Turmeric',     qty:10,shop:'shop4',starred:false},
+  {id:'i020',name:'Cumin Seeds',  qty:7, shop:'shop4',starred:true },
+  {id:'i021',name:'Coriander',    qty:6, shop:'shop4',starred:false},
+  {id:'i022',name:'Chilli Powder',qty:8, shop:'shop4',starred:false},
+  {id:'i023',name:'Garam Masala', qty:4, shop:'shop4',starred:false},
+  {id:'i024',name:'Olive Oil (L)',qty:6, shop:'shop5',starred:true },
+  {id:'i025',name:'Soy Sauce',    qty:5, shop:'shop5',starred:false},
+  {id:'i026',name:'Tomato Paste', qty:12,shop:'shop5',starred:false},
+  {id:'i027',name:'Sugar (kg)',   qty:15,shop:'shop5',starred:true },
+  {id:'i028',name:'Salt (kg)',    qty:10,shop:'shop5',starred:false},
+  {id:'i029',name:'Vinegar',      qty:4, shop:'shop5',starred:false},
+  {id:'i030',name:'Honey Jars',   qty:3, shop:'shop5',starred:false},
+];
+
+const SHOPS = [
+  {id:'shop1',label:'Shop 1'},
+  {id:'shop2',label:'Shop 2'},
+  {id:'shop3',label:'Shop 3'},
+  {id:'shop4',label:'Shop 4'},
+  {id:'shop5',label:'Shop 5'},
+];
+const SHOP_NAMES = {
+  shop1:'Shop 1 – Vegetables',
+  shop2:'Shop 2 – Dairy & Eggs',
+  shop3:'Shop 3 – Meat & Fish',
+  shop4:'Shop 4 – Grains & Spices',
+  shop5:'Shop 5 – Pantry & Condiments',
+};
+
+/* ══════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════ */
+let items        = [];   // [{id,name,qty,shop,starred}]
+let purchaseList = [];   // [{id(fbKey),itemId,name,addedAt}]
+let history      = [];   // [{id(fbKey),timestamp,items:[{itemId,name}]}]
+
+let activeShop   = 'shop1';
+let currentPage  = 'home';
+
+// modal state
+let qtyModalItemId    = null;
+let qtyModalValue     = 0;
+let optModalItemId    = null;
+let optModalView      = 'options'; // 'options'|'editname'|'delete'
+
+/* ══════════════════════════════════════════════════
+   FIREBASE HELPERS
+══════════════════════════════════════════════════ */
+async function seedIfEmpty() {
+  const snap = await db.ref('items').get();
+  if (snap.exists()) return;
+  const batch = {};
+  SEED.forEach(s => {
+    batch[`items/${s.id}`] = {name:s.name,qty:s.qty,shop:s.shop,starred:s.starred,createdAt:Date.now()};
+  });
+  await db.ref().update(batch);
+}
+
+function subscribeAll() {
+  // items
+  db.ref('items').on('value', snap => {
+    const data = snap.val();
+    items = data ? Object.entries(data).map(([id,v])=>({id,...v})).sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)) : [];
+    renderHome();
+    renderInventory();
+    renderPurchasePage();
+  });
+
+  // purchase list
+  db.ref('purchaseList').on('value', snap => {
+    const data = snap.val();
+    purchaseList = data ? Object.entries(data).map(([id,v])=>({id,...v})) : [];
+    updateBadge();
+    renderPurchasePage();
+    renderHome(); // re-render to update cart btn states
+  });
+
+  // history
+  db.ref('purchaseHistory').on('value', snap => {
+    const data = snap.val();
+    history = data ? Object.entries(data).map(([id,v])=>({id,...v})).sort((a,b)=>b.timestamp-a.timestamp) : [];
+    renderHistoryPage();
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   ITEM CRUD
+══════════════════════════════════════════════════ */
+function toggleStar(itemId, currentStarred) {
+  db.ref(`items/${itemId}`).update({starred: !currentStarred});
+}
+function updateQty(itemId, newQty) {
+  db.ref(`items/${itemId}`).update({qty: newQty});
+}
+function updateName(itemId, newName) {
+  db.ref(`items/${itemId}`).update({name: newName});
+  // also update in purchaseList
+  const p = purchaseList.find(x => x.itemId === itemId);
+  if (p) db.ref(`purchaseList/${p.id}`).update({name: newName});
+}
+async function deleteItem(itemId) {
+  await db.ref(`items/${itemId}`).remove();
+  const p = purchaseList.find(x => x.itemId === itemId);
+  if (p) await db.ref(`purchaseList/${p.id}`).remove();
+}
+function addNewItem(name, shop) {
+  const newRef = db.ref('items').push();
+  newRef.set({name, qty:0, shop, starred:false, createdAt:Date.now()});
+}
+
+/* ══════════════════════════════════════════════════
+   PURCHASE LIST CRUD
+══════════════════════════════════════════════════ */
+function togglePurchase(item) {
+  const existing = purchaseList.find(p => p.itemId === item.id);
+  if (existing) {
+    db.ref(`purchaseList/${existing.id}`).remove();
+  } else {
+    db.ref('purchaseList').push({itemId:item.id, name:item.name, addedAt:Date.now()});
+  }
+}
+function removeFromPurchase(fbKey) {
+  db.ref(`purchaseList/${fbKey}`).remove();
+}
+function clearPurchase() {
+  db.ref('purchaseList').remove();
+}
+async function checkout() {
+  if (!purchaseList.length) return;
+  const checkoutItems = purchaseList.map(p => ({
+    itemId: p.itemId,
+    name: (items.find(i=>i.id===p.itemId)||{}).name || p.name,
+  }));
+  await db.ref('purchaseHistory').push({timestamp:Date.now(), items:checkoutItems});
+  await db.ref('purchaseList').remove();
+  navigate('history');
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER: HOME (starred + shop)
+══════════════════════════════════════════════════ */
+function renderHome() {
+  renderStarred();
+  renderShopTabs();
+  renderItemList();
+}
+
+function renderStarred() {
+  const starred = items.filter(i => i.starred);
+  const grid = document.getElementById('starred-grid');
+  const empty = document.getElementById('starred-empty');
+  const cnt = document.getElementById('star-count');
+  cnt.textContent = starred.length + ' items';
+
+  if (!starred.length) {
+    grid.innerHTML = '';
+    empty.style.display = 'block';
+    grid.style.display = 'none';
+    return;
+  }
+  empty.style.display = 'none';
+  grid.style.display = 'grid';
+  grid.innerHTML = starred.map(item => `
+    <div class="starred-card">
+      <div class="sc-name">${esc(item.name)}</div>
+      <div class="sc-qty">${item.qty}</div>
+      <div class="sc-label">qty</div>
+    </div>
+  `).join('');
+}
+
+function renderShopTabs() {
+  const tabsEl = document.getElementById('shop-tabs');
+  tabsEl.innerHTML = SHOPS.map(s => {
+    const cnt = items.filter(i => i.shop === s.id).length;
+    return `<button class="shop-tab ${activeShop===s.id?'active':''}" data-shop="${s.id}">
+      ${esc(s.label)}
+      <span class="tab-cnt">${cnt}</span>
+    </button>`;
+  }).join('');
+  tabsEl.querySelectorAll('.shop-tab').forEach(btn => {
+    btn.addEventListener('click', () => { activeShop = btn.dataset.shop; renderHome(); });
+  });
+}
+
+function renderItemList() {
+  const listEl = document.getElementById('item-list');
+  const shopItems = items.filter(i => i.shop === activeShop);
+
+  let html = '';
+  if (!shopItems.length) {
+    html = `<p style="padding:20px 16px;text-align:center;color:var(--muted);font-size:.9rem">No items in this shop yet.</p>`;
+  } else {
+    shopItems.forEach(item => {
+      const inPurchase = purchaseList.some(p => p.itemId === item.id);
+      html += `
+        <div class="item-row">
+          <button class="star-btn ${item.starred?'on':''}" data-star="${item.id}" data-starred="${item.starred}" aria-label="${item.starred?'Unstar':'Star'}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${item.starred?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </button>
+          <button class="item-name-btn" data-opts="${item.id}">
+            <span class="item-name">${esc(item.name)}</span>
+            <svg class="item-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button class="qty-badge" data-qty="${item.id}" aria-label="Edit quantity">
+            <span class="qty-lbl">Qty</span>
+            <span class="qty-val">${item.qty}</span>
+          </button>
+          <button class="purch-btn ${inPurchase?'in-list':''}" data-purch="${item.id}" aria-label="${inPurchase?'In purchase list':'Add to purchase list'}">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+          </button>
+        </div>`;
+    });
+  }
+
+  // Add item row
+  html += `
+    <div id="add-item-trigger-wrap">
+      <button class="add-trigger" id="btn-add-item-trigger">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add Item to ${esc(SHOPS.find(s=>s.id===activeShop)?.label||'')}
+      </button>
+    </div>
+    <div id="add-item-row" style="display:none" class="add-row">
+      <input class="add-inp" id="new-item-name" type="text" placeholder="Item name…" />
+      <button class="btn btn-primary btn-sm" id="btn-add-item-save">Add</button>
+      <button class="btn btn-ghost btn-sm" id="btn-add-item-cancel">Cancel</button>
+    </div>`;
+
+  listEl.innerHTML = html;
+  bindItemListEvents();
+}
+
+function bindItemListEvents() {
+  const listEl = document.getElementById('item-list');
+
+  // star buttons
+  listEl.querySelectorAll('[data-star]').forEach(btn => {
+    btn.addEventListener('click', () => toggleStar(btn.dataset.star, btn.dataset.starred === 'true'));
+  });
+
+  // item name (options modal)
+  listEl.querySelectorAll('[data-opts]').forEach(btn => {
+    btn.addEventListener('click', () => openOptionsModal(btn.dataset.opts));
+  });
+
+  // quantity badge
+  listEl.querySelectorAll('[data-qty]').forEach(btn => {
+    btn.addEventListener('click', () => openQtyModal(btn.dataset.qty));
+  });
+
+  // purchase button
+  listEl.querySelectorAll('[data-purch]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const item = items.find(i => i.id === btn.dataset.purch);
+      if (item) togglePurchase(item);
+    });
+  });
+
+  // add item trigger
+  const trigger = document.getElementById('btn-add-item-trigger');
+  const addRow  = document.getElementById('add-item-row');
+  const addInp  = document.getElementById('new-item-name');
+  const addSave = document.getElementById('btn-add-item-save');
+  const addCancel = document.getElementById('btn-add-item-cancel');
+
+  if (trigger) {
+    trigger.addEventListener('click', () => {
+      trigger.parentElement.style.display = 'none';
+      addRow.style.display = 'flex';
+      addInp.focus();
+    });
+  }
+  if (addSave) {
+    addSave.addEventListener('click', () => {
+      const name = addInp.value.trim();
+      if (!name) return;
+      addNewItem(name, activeShop);
+      addInp.value = '';
+      addRow.style.display = 'none';
+      document.getElementById('add-item-trigger-wrap').style.display = 'block';
+    });
+  }
+  if (addCancel) {
+    addCancel.addEventListener('click', () => {
+      addInp.value = '';
+      addRow.style.display = 'none';
+      document.getElementById('add-item-trigger-wrap').style.display = 'block';
+    });
+  }
+  if (addInp) {
+    addInp.addEventListener('keydown', e => {
+      if (e.key === 'Enter') addSave && addSave.click();
+      if (e.key === 'Escape') addCancel && addCancel.click();
+    });
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER: PURCHASE PAGE
+══════════════════════════════════════════════════ */
+function renderPurchasePage() {
+  if (currentPage !== 'purchase') return;
+  const content = document.getElementById('purchase-content');
+  const actions = document.getElementById('purchase-actions');
+
+  if (!purchaseList.length) {
+    actions.style.display = 'none';
+    content.innerHTML = `
+      <div class="empty-page">
+        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+        <p>Your purchase list is empty.</p>
+        <p class="sub">Add items from the shop sections on the Home page.</p>
+      </div>`;
+    return;
+  }
+
+  actions.style.display = 'flex';
+  const rows = purchaseList.map(entry => {
+    const item = items.find(i => i.id === entry.itemId);
+    const name = item?.name || entry.name || 'Unknown';
+    const stock = item?.qty ?? '—';
+    const checked = entry._checked || false;
+    return `
+      <div class="purch-row ${checked?'done':''}" data-pkey="${entry.id}">
+        <button class="check-btn" data-check="${entry.id}">
+          ${checked
+            ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`
+            : `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/></svg>`
+          }
+        </button>
+        <div class="purch-info">
+          <span class="purch-name">${esc(name)}</span>
+          <span class="purch-stock">Current stock: <strong>${stock}</strong></span>
+        </div>
+        <button class="icon-btn remove-btn" data-remove="${entry.id}" aria-label="Remove">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+        </button>
+      </div>`;
+  }).join('');
+
+  content.innerHTML = `<div class="purchase-list-wrap">${rows}</div>`;
+
+  content.querySelectorAll('[data-check]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const entry = purchaseList.find(p => p.id === btn.dataset.check);
+      if (entry) { entry._checked = !entry._checked; renderPurchasePage(); }
+    });
+  });
+  content.querySelectorAll('[data-remove]').forEach(btn => {
+    btn.addEventListener('click', () => removeFromPurchase(btn.dataset.remove));
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER: HISTORY PAGE
+══════════════════════════════════════════════════ */
+function renderHistoryPage() {
+  if (currentPage !== 'history') return;
+  const content = document.getElementById('history-content');
+  if (!history.length) {
+    content.innerHTML = `
+      <div class="empty-page">
+        <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <p>No purchase history yet.</p>
+        <p class="sub">Complete a checkout from the Purchase List page.</p>
+      </div>`;
+    return;
+  }
+  content.innerHTML = `<div class="history-list">` + history.map((entry,idx) => {
+    const date = new Date(entry.timestamp).toLocaleString();
+    return `
+      <div class="hist-card">
+        <button class="hist-card-hdr" data-hidx="${idx}">
+          <div class="hist-info">
+            <span class="hist-date">${esc(date)}</span>
+            <span class="hist-sub">${entry.items.length} item${entry.items.length!==1?'s':''} purchased</span>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="hist-body" id="hist-body-${idx}">
+          ${entry.items.map(it=>`<div class="hist-item">${esc(it.name)}</div>`).join('')}
+        </div>
+      </div>`;
+  }).join('') + `</div>`;
+
+  content.querySelectorAll('[data-hidx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const body = document.getElementById(`hist-body-${btn.dataset.hidx}`);
+      body.classList.toggle('open');
+    });
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   RENDER: INVENTORY PAGE
+══════════════════════════════════════════════════ */
+function renderInventory() {
+  if (currentPage !== 'inventory') return;
+  const content = document.getElementById('inventory-content');
+  const total   = items.length;
+  const starred = items.filter(i=>i.starred).length;
+  const units   = items.reduce((s,i)=>s+i.qty,0);
+
+  let html = `
+    <div class="inv-stats">
+      <div class="stat-card"><span class="stat-val">${total}</span><span class="stat-lbl">Total Items</span></div>
+      <div class="stat-card"><span class="stat-val">${starred}</span><span class="stat-lbl">Starred</span></div>
+      <div class="stat-card"><span class="stat-val">${units}</span><span class="stat-lbl">Total Units</span></div>
+    </div>`;
+
+  SHOPS.forEach(shop => {
+    const shopItems = items.filter(i=>i.shop===shop.id);
+    if (!shopItems.length) return;
+    html += `
+      <div class="inv-group">
+        <h3 class="inv-group-title">${esc(SHOP_NAMES[shop.id]||shop.label)}</h3>
+        <div class="inv-table">
+          <div class="inv-table-hdr"><span>Item Name</span><span>Quantity</span><span>Starred</span></div>
+          ${shopItems.map(item=>`
+            <div class="inv-table-row">
+              <span class="inv-item-name">${esc(item.name)}</span>
+              <span class="inv-item-qty">${item.qty}</span>
+              <span>${item.starred?`<svg class="star-gold" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`:''}</span>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  });
+
+  content.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════════
+   BADGE
+══════════════════════════════════════════════════ */
+function updateBadge() {
+  const n = purchaseList.length;
+  const badge    = document.getElementById('cart-badge');
+  const navBadge = document.getElementById('nav-badge');
+  if (n > 0) {
+    badge.textContent = n; badge.classList.add('show');
+    navBadge.textContent = n; navBadge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+    navBadge.classList.remove('show');
+  }
+}
+
+/* ══════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════ */
+function navigate(page) {
+  currentPage = page;
+  // hide all pages
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page).classList.add('active');
+  // update nav items
+  document.querySelectorAll('.nav-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.page === page);
+  });
+  // update header icon active state
+  ['inventory','purchase'].forEach(p => {
+    document.getElementById('btn-nav-'+p).classList.toggle('active', p===page);
+  });
+  // render the page
+  if (page==='purchase')  renderPurchasePage();
+  if (page==='history')   renderHistoryPage();
+  if (page==='inventory') renderInventory();
+  if (page==='home')      renderHome();
+}
+
+/* ══════════════════════════════════════════════════
+   MODALS: QUANTITY
+══════════════════════════════════════════════════ */
+function openQtyModal(itemId) {
+  const item = items.find(i => i.id === itemId);
+  if (!item) return;
+  qtyModalItemId = itemId;
+  qtyModalValue  = item.qty;
+  document.getElementById('qty-modal-name').textContent = item.name;
+  document.getElementById('qty-display').textContent    = qtyModalValue;
+  document.getElementById('qty-direct-input').value     = '';
+  document.getElementById('modal-qty').classList.add('open');
+}
+function closeQtyModal() {
+  document.getElementById('modal-qty').classList.remove('open');
+  qtyModalItemId = null;
+}
+function setQtyDisplay(v) {
+  qtyModalValue = Math.max(0, v);
+  document.getElementById('qty-display').textContent = qtyModalValue;
+  document.getElementById('qty-direct-input').value  = '';
+}
+
+document.getElementById('btn-qty-minus').addEventListener('click', () => setQtyDisplay(qtyModalValue-1));
+document.getElementById('btn-qty-plus').addEventListener('click',  () => setQtyDisplay(qtyModalValue+1));
+document.getElementById('qty-direct-input').addEventListener('input', e => {
+  const n = parseInt(e.target.value, 10);
+  if (!isNaN(n) && n >= 0) {
+    qtyModalValue = n;
+    document.getElementById('qty-display').textContent = qtyModalValue;
+  }
+});
+document.getElementById('btn-qty-save').addEventListener('click', () => {
+  if (qtyModalItemId) updateQty(qtyModalItemId, qtyModalValue);
+  closeQtyModal();
+});
+document.getElementById('btn-qty-cancel').addEventListener('click', closeQtyModal);
+document.getElementById('modal-qty').addEventListener('click', e => { if(e.target===e.currentTarget) closeQtyModal(); });
+
+/* ══════════════════════════════════════════════════
+   MODALS: ITEM OPTIONS
+══════════════════════════════════════════════════ */
+function openOptionsModal(itemId) {
+  const item = items.find(i => i.id === itemId);
+  if (!item) return;
+  optModalItemId = itemId;
+  document.getElementById('options-item-name').textContent = item.name;
+  document.getElementById('delete-item-name-lbl').textContent = item.name;
+  document.getElementById('edit-name-input').value = item.name;
+  showOptionsView('options');
+  document.getElementById('modal-options').classList.add('open');
+}
+function closeOptionsModal() {
+  document.getElementById('modal-options').classList.remove('open');
+  optModalItemId = null;
+}
+function showOptionsView(view) {
+  optModalView = view;
+  document.getElementById('view-options').style.display      = view==='options' ? 'block' : 'none';
+  document.getElementById('view-edit-name').style.display    = view==='editname' ? 'block' : 'none';
+  document.getElementById('view-confirm-delete').style.display = view==='delete' ? 'block' : 'none';
+}
+
+document.getElementById('btn-opt-edit').addEventListener('click', () => {
+  showOptionsView('editname');
+  document.getElementById('edit-name-input').focus();
+});
+document.getElementById('btn-opt-delete').addEventListener('click', () => showOptionsView('delete'));
+
+document.getElementById('btn-close-options').addEventListener('click', closeOptionsModal);
+document.getElementById('btn-close-editname').addEventListener('click', closeOptionsModal);
+document.getElementById('btn-close-delete').addEventListener('click', closeOptionsModal);
+
+document.getElementById('btn-editname-back').addEventListener('click', () => showOptionsView('options'));
+document.getElementById('btn-editname-save').addEventListener('click', () => {
+  const newName = document.getElementById('edit-name-input').value.trim();
+  if (newName && optModalItemId) updateName(optModalItemId, newName);
+  closeOptionsModal();
+});
+document.getElementById('edit-name-input').addEventListener('keydown', e => {
+  if (e.key==='Enter') document.getElementById('btn-editname-save').click();
+});
+
+document.getElementById('btn-delete-cancel').addEventListener('click', () => showOptionsView('options'));
+document.getElementById('btn-delete-confirm').addEventListener('click', async () => {
+  if (optModalItemId) await deleteItem(optModalItemId);
+  closeOptionsModal();
+});
+document.getElementById('modal-options').addEventListener('click', e => { if(e.target===e.currentTarget) closeOptionsModal(); });
+
+/* ══════════════════════════════════════════════════
+   DRAWER
+══════════════════════════════════════════════════ */
+function openDrawer()  { document.getElementById('drawer').classList.add('open');  document.getElementById('drawer-bg').classList.add('open'); }
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); document.getElementById('drawer-bg').classList.remove('open'); }
+
+document.getElementById('btn-menu').addEventListener('click', openDrawer);
+document.getElementById('btn-close-drawer').addEventListener('click', closeDrawer);
+document.getElementById('drawer-bg').addEventListener('click', closeDrawer);
+
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => { navigate(item.dataset.page); closeDrawer(); });
+});
+
+/* ══════════════════════════════════════════════════
+   HEADER NAV
+══════════════════════════════════════════════════ */
+document.getElementById('btn-home').addEventListener('click', () => navigate('home'));
+document.getElementById('btn-nav-inventory').addEventListener('click', () => navigate('inventory'));
+document.getElementById('btn-nav-purchase').addEventListener('click', () => navigate('purchase'));
+
+/* ══════════════════════════════════════════════════
+   PURCHASE PAGE BUTTONS
+══════════════════════════════════════════════════ */
+document.getElementById('btn-clear-purchase').addEventListener('click', clearPurchase);
+document.getElementById('btn-checkout').addEventListener('click', checkout);
+
+/* ══════════════════════════════════════════════════
+   ESC KEY
+══════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { closeQtyModal(); closeOptionsModal(); closeDrawer(); }
+});
+
+/* ══════════════════════════════════════════════════
+   UTILITY
+══════════════════════════════════════════════════ */
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ══════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════ */
+(async function init() {
+  try {
+    await seedIfEmpty();
+    subscribeAll();
+    const appEl = document.getElementById('app');
+    appEl.style.display = 'flex';
+    document.getElementById('app-loading').style.display = 'none';
+    navigate('home');
+  } catch(err) {
+    document.getElementById('app-loading').innerHTML = `
+      <h2 style="color:var(--danger);margin-bottom:8px">Connection Error</h2>
+      <p style="color:var(--muted);max-width:400px;text-align:center">${esc(err.message)}</p>
+      <p style="color:var(--muted);margin-top:12px;font-size:.9rem">Add your Firebase config to the <code>firebaseConfig</code> object at the top of the script and refresh.</p>`;
+  }
+})();
+</script>
+</body>
+</html>
